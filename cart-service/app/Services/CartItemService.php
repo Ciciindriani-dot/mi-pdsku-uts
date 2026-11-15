@@ -66,7 +66,4 @@ class CartItemService
     {
         return CartItem::where('user_id', $userId)->delete();
     }
-
 }
-?>
- 

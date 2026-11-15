@@ -27,7 +27,7 @@ export async function request(baseUrl, path, { method = 'GET', body} = {}) {
         const payload = await response.json().catch(() => null)
            
         if (!response.ok) {
-            throw new ApiError(payload?.message ?? 'permintaan gagal (${response.status})', {
+            throw new ApiError(payload?.message ?? `Permintaan gagal (${response.status})`, {
                 status: response.status,
                 errors: payload?.errors ?? null,
             });
@@ -36,9 +36,11 @@ export async function request(baseUrl, path, { method = 'GET', body} = {}) {
         return payload;
     } catch (error) {
         if (error instanceof ApiError) throw error
-        if (error.name === 'AbortError') throw new ApiError('server terlalu lama menjawab')
-        throw new ApiError('tidak dapat terhubung ke server')
-    }finally {
+        if (error.name === 'AbortError') throw new ApiError('Server terlalu lama menjawab')
+        // fetch hanya melempar error untuk kegagalan jaringan,
+        // termasuk permintaan yang diblokir CORS.
+        throw new ApiError('Tidak dapat terhubung ke server')
+    } finally {
         clearTimeout(timer)
     }
 }
