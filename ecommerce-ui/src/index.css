@@ -234,6 +234,7 @@ h3 {
   border: 1.5px solid var(--stroke);
   box-shadow: 2px 2px 0px var(--stroke);
   color: var(--text-main);
+  white-space: nowrap;
 }
 
 .badge-stock {
