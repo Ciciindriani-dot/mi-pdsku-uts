@@ -3,12 +3,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getCartDetail } from '../api/aggregate'
 import { clearCart, removeCartItem, updateCartItem } from '../api/cartApi'
+import { useAuth } from '../auth/AuthContext'
 import AsyncView from '../components/AsyncView'
 import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
 import { getProductImage } from '../utils/productImages'
 
-export default function CartPage({ userId }) {
+export default function CartPage() {
+  const { user } = useAuth()
+  const userId = user.id // halaman ini hanya bisa dibuka setelah login (lihat RequireAuth)
   const { loading, data, error, reload } = useAsync(() => getCartDetail(userId), [userId])
   const [actionError, setActionError] = useState(null)
 
@@ -31,7 +34,7 @@ export default function CartPage({ userId }) {
             <p>Periksa daftar pesanan Anda sebelum melanjutkan ke pembayaran.</p>
           </div>
           <span className="badge badge-accent" style={{ padding: '0.45rem 0.85rem' }}>
-            User ID: {userId}
+            {user.name} (ID: {userId})
           </span>
         </div>
       </div>

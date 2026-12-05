@@ -1,9 +1,13 @@
 // src/components/ReviewForm.jsx
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { createReview } from '../api/reviewApi'
+import { useAuth } from '../auth/AuthContext'
 import { describeError } from '../utils/format'
 
-export default function ReviewForm({ productId, userId, onCreated }) {
+export default function ReviewForm({ productId, onCreated }) {
+  const { user } = useAuth()
+  const location = useLocation()
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -14,7 +18,7 @@ export default function ReviewForm({ productId, userId, onCreated }) {
     setSubmitting(true)
     setError(null)
     try {
-      await createReview({ productId, userId, rating, comment })
+      await createReview({ productId, userId: user.id, rating, comment })
       setComment('')
       onCreated()
     } catch (err) {
@@ -24,11 +28,27 @@ export default function ReviewForm({ productId, userId, onCreated }) {
     }
   }
 
+  // Review hanya bisa ditulis oleh user yang sudah login.
+  if (!user) {
+    return (
+      <div className="review-login-prompt">
+        <p style={{ margin: 0, fontWeight: 700 }}>
+          <Link to="/login" state={{ from: location.pathname }} className="inline-login-link">
+            Masuk
+          </Link>{' '}
+          untuk menulis review.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <form className="form" onSubmit={handleSubmit}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h3 style={{ margin: 0, textTransform: 'uppercase', fontSize: '1.1rem' }}>Tulis Ulasan Anda</h3>
-        <span className="badge badge-accent">User ID: {userId}</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <h3 style={{ margin: 0, textTransform: 'uppercase', fontSize: '1.1rem' }}>
+          Tulis review sebagai {user.name}
+        </h3>
+        <span className="badge badge-accent">User ID: {user.id}</span>
       </div>
 
       <label>

@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateCartItemRequest;
 use App\Exceptions\ProductNotFoundException;
 use App\Services\CartItemService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -49,6 +50,11 @@ class CartController extends Controller
     public function update(UpdateCartItemRequest $request, int $id): JsonResponse
     {
         try {
+            $item = $this->cartService->findItem($id);
+            if ($denied = $this->authorizeOwner($request, (int) $item->user_id)) {
+                return $denied;
+            }
+
             $item = $this->cartService->updateQuantity($id, $request->validated()['quantity']);
             return response()->json([
                 'message' => 'Jumlah item berhasil diperbarui',
@@ -61,9 +67,14 @@ class CartController extends Controller
         }
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
         try {
+            $item = $this->cartService->findItem($id);
+            if ($denied = $this->authorizeOwner($request, (int) $item->user_id)) {
+                return $denied;
+            }
+
             $this->cartService->removeItem($id);
             return response()->json(['message' => 'Item berhasil dihapus dari keranjang']);
         } catch (CartItemNotFoundException $e) {
@@ -71,6 +82,22 @@ class CartController extends Controller
         } catch (Throwable $e) {
             return $this->errorResponse($e, 'menghapus item');
         }
+    }
+
+    private function authorizeOwner(Request $request, int $ownerId): ?JsonResponse
+    {
+        $userIdHeader = $request->header('X-User-Id');
+        $isAdmin = $request->header('X-User-Role') === 'admin';
+
+        if ($isAdmin) {
+            return null;
+        }
+
+        if ($userIdHeader === null || !is_numeric($userIdHeader) || (int) $userIdHeader !== $ownerId) {
+            return response()->json(['message' => 'Item ini bukan milikmu'], 403);
+        }
+
+        return null;
     }
 
     public function clear(int $userId): JsonResponse

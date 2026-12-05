@@ -19,7 +19,7 @@ export default function ProductCard({ product }) {
       </Link>
 
       <div className="card-body">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem' }}>
+        <div className="card-header-row">
           <h3 className="card-title">
             <Link to={`/products/${id}`}>{name}</Link>
           </h3>
@@ -31,15 +31,15 @@ export default function ProductCard({ product }) {
         </div>
 
         <div className="card-footer">
-          <div>
+          <div className="card-rating-slot">
             {rating ? (
               <StarRating average={rating.average_rating} total={rating.total_reviews} />
             ) : (
-              <span className="muted" style={{ fontSize: '0.8rem', fontWeight: 700 }}>Rating tidak tersedia</span>
+              <span className="rating-empty">Belum ada ulasan</span>
             )}
           </div>
-          <Link to={`/products/${id}`}>
-            <button type="button" style={{ padding: '0.4rem 0.85rem', fontSize: '0.75rem' }}>
+          <Link to={`/products/${id}`} className="card-detail-link">
+            <button type="button" className="btn-card-detail">
               Lihat Detail →
             </button>
           </Link>

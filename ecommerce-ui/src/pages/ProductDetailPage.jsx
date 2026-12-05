@@ -1,8 +1,10 @@
 // src/pages/ProductDetailPage.jsx
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getProductDetail } from '../api/aggregate'
 import { addToCart } from '../api/cartApi'
+import { deleteProduct } from '../api/productApi'
+import { useAuth } from '../auth/AuthContext'
 import AsyncView from '../components/AsyncView'
 import ReviewForm from '../components/ReviewForm'
 import StarRating from '../components/StarRating'
@@ -10,23 +12,41 @@ import { useAsync } from '../hooks/useAsync'
 import { describeError, formatRupiah } from '../utils/format'
 import { getProductImage } from '../utils/productImages'
 
-export default function ProductDetailPage({ userId }) {
+export default function ProductDetailPage() {
   const { id } = useParams()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
   const { loading, data, error, reload } = useAsync(() => getProductDetail(id), [id])
   const [quantity, setQuantity] = useState('1')
   const [cartMessage, setCartMessage] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleAddToCart() {
+    // Belum login: arahkan ke halaman login, lalu kembali ke produk ini.
+    if (!user) {
+      navigate('/login', { state: { from: location.pathname } })
+      return
+    }
+
     const amount = Math.max(1, Number(quantity) || 1)
     setSubmitting(true)
     try {
-      await addToCart(userId, Number(id), amount)
+      await addToCart(user.id, Number(id), amount)
       setCartMessage({ type: 'success', text: 'Produk berhasil masuk ke keranjang!' })
     } catch (err) {
       setCartMessage({ type: 'error', text: describeError(err) })
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleDelete() {
+    try {
+      await deleteProduct(id)
+      navigate('/')
+    } catch (err) {
+      setCartMessage({ type: 'error', text: describeError(err) })
     }
   }
 
@@ -125,6 +145,31 @@ export default function ProductDetailPage({ userId }) {
                       </svg>
                       {submitting ? 'Memproses...' : 'Masukkan ke Keranjang'}
                     </button>
+
+                    {user?.role === 'admin' && (
+                      <div className="admin-actions-bar">
+                        <Link to={`/products/${id}/edit`}>
+                          <button type="button" className="btn-accent btn-admin-action">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                            Ubah Produk
+                          </button>
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn-danger btn-admin-action"
+                          onClick={handleDelete}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                          </svg>
+                          Hapus Produk
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -181,7 +226,7 @@ export default function ProductDetailPage({ userId }) {
                 </div>
               )}
 
-              <ReviewForm productId={Number(id)} userId={userId} onCreated={reload} />
+              <ReviewForm productId={Number(id)} onCreated={reload} />
             </div>
           </>
         )}

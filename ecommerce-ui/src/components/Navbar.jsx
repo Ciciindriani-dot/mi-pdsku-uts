@@ -1,9 +1,10 @@
 // src/components/Navbar.jsx
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 
-const USERS = [1, 2, 3, 4, 5]
+export default function Navbar() {
+  const { user, logout } = useAuth()
 
-export default function Navbar({ userId, onUserChange }) {
   return (
     <header className="navbar">
       <nav>
@@ -29,20 +30,31 @@ export default function Navbar({ userId, onUserChange }) {
           Keranjang
         </NavLink>
       </nav>
-      <label className="user">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
-          <circle cx="12" cy="7" r="4"></circle>
-        </svg>
-        <span>USER:</span>
-        <select value={userId} onChange={(e) => onUserChange(Number(e.target.value))}>
-          {USERS.map((id) => (
-            <option key={id} value={id}>
-              User {id}
-            </option>
-          ))}
-        </select>
-      </label>
+
+      {user ? (
+        <div className="user">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>
+            {user.name}
+            {user.role === 'admin' && ' (admin)'}
+          </span>
+          <button type="button" className="btn-danger btn-nav-logout" onClick={logout}>
+            Keluar
+          </button>
+        </div>
+      ) : (
+        <NavLink to="/login" className="nav-login-link">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+            <polyline points="10 17 15 12 10 7"></polyline>
+            <line x1="15" y1="12" x2="3" y2="12"></line>
+          </svg>
+          Masuk
+        </NavLink>
+      )}
     </header>
   )
 }

@@ -51,10 +51,13 @@ class OrderController extends Controller
     }
 
     // Detail satu pesanan beserta item-itemnya
-    public function show($id)
+    public function show(Request $request, $id)
     {
         try {
             $order = $this->orderService->getOrderById($id);
+            if ($denied = $this->authorizeOwner($request, (int) $order->user_id)) {
+                return $denied;
+            }
             
             return response()->json([
                 'message' => 'Berhasil mengambil pesanan',
@@ -91,9 +94,14 @@ class OrderController extends Controller
     }
 
     // Simulasi pembayaran (PENDING menjadi PAID)
-    public function pay($id)
+    public function pay(Request $request, $id)
     {
         try {
+            $existingOrder = $this->orderService->getOrderById($id);
+            if ($denied = $this->authorizeOwner($request, (int) $existingOrder->user_id)) {
+                return $denied;
+            }
+
             $order = $this->orderService->payOrder($id);
 
             return response()->json([
@@ -106,5 +114,21 @@ class OrderController extends Controller
                 'message' => $e->getMessage()
             ], $status);
         }
+    }
+
+    private function authorizeOwner(Request $request, int $ownerId)
+    {
+        $userIdHeader = $request->header('X-User-Id');
+        $isAdmin = $request->header('X-User-Role') === 'admin';
+
+        if ($isAdmin) {
+            return null;
+        }
+
+        if ($userIdHeader === null || !is_numeric($userIdHeader) || (int) $userIdHeader !== $ownerId) {
+            return response()->json(['message' => 'Pesanan ini bukan milikmu'], 403);
+        }
+
+        return null;
     }
 }

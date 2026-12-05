@@ -40,13 +40,20 @@ class CartItemService
         return $Item;
     }
 
-    //update keranjang
-    public function updateQuantity(int $id, int $quantity): CartItem
+    public function findItem(int $id): CartItem
     {
         $item = CartItem::find($id);
         if (!$item) {
             throw new CartItemNotFoundException($id);
         }
+
+        return $item;
+    }
+
+    //update keranjang
+    public function updateQuantity(int $id, int $quantity): CartItem
+    {
+        $item = $this->findItem($id);
 
         $item->update([
             'quantity' => $quantity
